@@ -52,8 +52,8 @@ openButton.addEventListener("click", () => {
   }, 1150);
 });
 
-// العد التنازلي حتى 1 يناير 2027
-const eventDate = new Date("2027-01-01T19:00:00+02:00").getTime();
+// العد التنازلي حتى 7 يناير 2027
+const eventDate = new Date("2027-01-07T20:00:00+02:00").getTime();
 function updateCountdown() {
   const distance = eventDate - Date.now();
   if (distance <= 0) {
@@ -79,7 +79,7 @@ setInterval(updateCountdown, 1000);
 document.getElementById("shareButton").addEventListener("click", async () => {
   const shareData = {
     title: "دعوة خطوبة عبدالرحمن وإيمان",
-    text: "يشرفنا حضوركم ومشاركتنا فرحتنا يوم 1 يناير 2027 ♡",
+    text: "يشرفنا حضوركم ومشاركتنا فرحتنا يوم 7 يناير 2027 ♡",
     url: window.location.href
   };
   if (navigator.share) {
