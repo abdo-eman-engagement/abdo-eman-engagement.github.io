@@ -4,43 +4,38 @@ const invitation = document.getElementById("invitation");
 const intro = document.getElementById("intro");
 let opened = false;
 
-// الأغنية: مشغّل يوتيوب ظاهر (المتصفحات على الموبايل بتمنع التشغيل من مشغّل مخفي).
-// غيّر MUSIC_START لتبدأ الأغنية من ثانية معينة (بالثواني).
-const MUSIC_VIDEO_ID = "rXPt9tVMtr8";
-const MUSIC_START = 30;
-let musicPlayer = null;
+// الأغنية: ملف صوت MP3 على الموقع نفسه (بيشتغل من ضغطة فتح الظرف، وبيتكرر).
+const MUSIC_FILE = "song.mp3?v=1";
+let musicAudio = null;
 let musicMuted = false;
 const muteMusicButton = document.getElementById("muteMusicButton");
-function loadYouTubeApi() {
-  if (window.YT && window.YT.Player) return;
-  const tag = document.createElement("script");
-  tag.src = "https://www.youtube.com/iframe_api";
-  document.head.appendChild(tag);
-}
-window.onYouTubeIframeAPIReady = function () {
-  const holder = document.createElement("div");
-  holder.id = "ytPlayer";
-  document.getElementById("musicPlayer").appendChild(holder);
-  musicPlayer = new YT.Player("ytPlayer", {
-    videoId: MUSIC_VIDEO_ID,
-    width: "100%",
-    height: "202",
-    playerVars: { autoplay: 1, playsinline: 1, rel: 0, start: MUSIC_START, origin: window.location.origin },
-    events: {
-      onReady: (e) => { try { e.target.seekTo(MUSIC_START, true); e.target.playVideo(); } catch (err) {} }
-    }
-  });
-};
 function startInvitationMusic() {
+  if (musicAudio) return;
+  musicAudio = new Audio(MUSIC_FILE);
+  musicAudio.loop = true;
+  musicAudio.preload = "auto";
+  musicAudio.volume = 0.8;
   muteMusicButton.hidden = false;
-  document.getElementById("musicPlayer").classList.add("visible");
-  loadYouTubeApi();
+  const p = musicAudio.play();
+  if (p && p.catch) {
+    p.catch(() => {
+      musicMuted = true;
+      muteMusicButton.textContent = "تشغيل الأغنية ♫";
+    });
+  }
 }
 muteMusicButton.addEventListener("click", () => {
-  if (!musicPlayer || !musicPlayer.mute) return;
-  musicMuted = !musicMuted;
-  if (musicMuted) musicPlayer.mute(); else { musicPlayer.unMute(); musicPlayer.playVideo(); }
-  muteMusicButton.textContent = musicMuted ? "تشغيل الصوت ♫" : "كتم الموسيقى ♫";
+  if (!musicAudio) return;
+  if (musicAudio.paused || musicMuted) {
+    musicMuted = false;
+    musicAudio.muted = false;
+    musicAudio.play();
+    muteMusicButton.textContent = "كتم الموسيقى ♫";
+  } else {
+    musicMuted = true;
+    musicAudio.pause();
+    muteMusicButton.textContent = "تشغيل الأغنية ♫";
+  }
 });
 
 openButton.addEventListener("click", () => {
