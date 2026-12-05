@@ -7,7 +7,7 @@ let opened = false;
 // الأغنية: مشغّل يوتيوب ظاهر (المتصفحات على الموبايل بتمنع التشغيل من مشغّل مخفي).
 // غيّر MUSIC_START لتبدأ الأغنية من ثانية معينة (بالثواني).
 const MUSIC_VIDEO_ID = "rXPt9tVMtr8";
-const MUSIC_START = 0;
+const MUSIC_START = 30;
 let musicPlayer = null;
 let musicMuted = false;
 const muteMusicButton = document.getElementById("muteMusicButton");
