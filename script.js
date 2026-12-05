@@ -4,26 +4,42 @@ const invitation = document.getElementById("invitation");
 const intro = document.getElementById("intro");
 let opened = false;
 
-// يبدأ تشغيل الأغنية مباشرةً من نفس ضغطة فتح الظرف، احترامًا لسياسة المتصفحات.
-let musicFrame = null;
+// الأغنية: مشغّل يوتيوب ظاهر (المتصفحات على الموبايل بتمنع التشغيل من مشغّل مخفي).
+// غيّر MUSIC_START لتبدأ الأغنية من ثانية معينة (بالثواني).
+const MUSIC_VIDEO_ID = "rXPt9tVMtr8";
+const MUSIC_START = 0;
+let musicPlayer = null;
 let musicMuted = false;
 const muteMusicButton = document.getElementById("muteMusicButton");
+function loadYouTubeApi() {
+  if (window.YT && window.YT.Player) return;
+  const tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
+}
+window.onYouTubeIframeAPIReady = function () {
+  const holder = document.createElement("div");
+  holder.id = "ytPlayer";
+  document.getElementById("musicPlayer").appendChild(holder);
+  musicPlayer = new YT.Player("ytPlayer", {
+    videoId: MUSIC_VIDEO_ID,
+    width: "100%",
+    height: "202",
+    playerVars: { autoplay: 1, playsinline: 1, rel: 0, start: MUSIC_START, origin: window.location.origin },
+    events: {
+      onReady: (e) => { try { e.target.seekTo(MUSIC_START, true); e.target.playVideo(); } catch (err) {} }
+    }
+  });
+};
 function startInvitationMusic() {
-  if (musicFrame) return;
-  musicFrame = document.createElement("iframe");
-  musicFrame.src = "https://www.youtube.com/embed/rXPt9tVMtr8?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=" + encodeURIComponent(window.location.origin);
-  musicFrame.title = "محمود العسيلي - الليلة";
-  musicFrame.allow = "autoplay; encrypted-media; picture-in-picture";
-  musicFrame.referrerPolicy = "strict-origin-when-cross-origin";
-  musicFrame.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0";
-  document.getElementById("musicPlayer").appendChild(musicFrame);
   muteMusicButton.hidden = false;
+  document.getElementById("musicPlayer").classList.add("visible");
+  loadYouTubeApi();
 }
 muteMusicButton.addEventListener("click", () => {
-  if (!musicFrame) return;
+  if (!musicPlayer || !musicPlayer.mute) return;
   musicMuted = !musicMuted;
-  const command = musicMuted ? "mute" : "unMute";
-  musicFrame.contentWindow.postMessage(JSON.stringify({ event: "command", func: command, args: [] }), "https://www.youtube.com");
+  if (musicMuted) musicPlayer.mute(); else { musicPlayer.unMute(); musicPlayer.playVideo(); }
   muteMusicButton.textContent = musicMuted ? "تشغيل الصوت ♫" : "كتم الموسيقى ♫";
 });
 
