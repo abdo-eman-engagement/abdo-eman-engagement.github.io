@@ -107,17 +107,17 @@ for (let i = 0; i < 34; i++) {
 }
 
 
-// دفتر رسائل التهنئة. أضف بيانات Supabase أدناه لتظهر الرسائل لكل زوار الموقع.
-// بدون إعداد Supabase، تُحفظ الرسائل على نفس الجهاز والمتصفح فقط كمعاينة محلية.
-const SUPABASE_URL = ""; // مثال: https://xxxx.supabase.co
-const SUPABASE_ANON_KEY = ""; // المفتاح العام anon/publishable من إعدادات Supabase
+// دفتر رسائل التهنئة: كل تهنئة بتوصل بالإيميل لصاحب الدعوة عن طريق Web3Forms،
+// وبنحفظ نسخة محلية على جهاز الزائر علشان رسالته تظهر له في القائمة.
+const WISH_ENDPOINT = "https://api.web3forms.com/submit";
+const WISH_ACCESS_KEY = "efd25aa3-9424-49cb-b8b4-7e514b07b33c"; // المفتاح العام من Web3Forms، آمن إنه يظهر في الكود
+const wishesConfigured = Boolean(WISH_ACCESS_KEY);
 const messageForm = document.getElementById("messageForm");
 const messagesList = document.getElementById("messagesList");
 const formStatus = document.getElementById("formStatus");
 const sendMessageButton = document.getElementById("sendMessageButton");
 const guestbook = document.getElementById("guestbook");
 const localMessagesKey = "abdelrahman-iman-guestbook-v1";
-const cloudConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({
@@ -144,20 +144,27 @@ function getLocalMessages() {
   try { return JSON.parse(localStorage.getItem(localMessagesKey) || "[]"); }
   catch { return []; }
 }
-async function loadMessages() {
-  if (!cloudConfigured) {
-    renderMessages(getLocalMessages());
-    return;
-  }
-  try {
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/guest_messages?select=name,message,created_at&order=created_at.desc&limit=100`, {
-      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
-    });
-    if (!response.ok) throw new Error("تعذر تحميل الرسائل");
-    renderMessages(await response.json());
-  } catch (error) {
-    formStatus.textContent = "مش قادرين نحمّل الرسائل دلوقتي، جرّبوا تاني بعد شوية.";
-  }
+function saveLocalMessage(item) {
+  const current = getLocalMessages();
+  current.unshift(item);
+  const trimmed = current.slice(0, 100);
+  try { localStorage.setItem(localMessagesKey, JSON.stringify(trimmed)); } catch (error) {}
+  return trimmed;
+}
+function loadMessages() {
+  renderMessages(getLocalMessages());
+}
+async function sendWishToOwner(name, message) {
+  const payload = new FormData();
+  payload.append("access_key", WISH_ACCESS_KEY);
+  payload.append("subject", "تهنئة جديدة من موقع دعوة عبدالرحمن وإيمان");
+  payload.append("from_name", "موقع الدعوة");
+  payload.append("name", name);
+  payload.append("message", message);
+  payload.append("botcheck", "");
+  const response = await fetch(WISH_ENDPOINT, { method: "POST", body: payload });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.success === false) throw new Error("تعذر إرسال الرسالة");
 }
 messageForm.addEventListener("submit", async event => {
   event.preventDefault();
@@ -168,29 +175,14 @@ messageForm.addEventListener("submit", async event => {
   formStatus.textContent = "جاري إرسال رسالتك...";
   const newMessage = { name, message, created_at: new Date().toISOString() };
   try {
-    if (cloudConfigured) {
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/guest_messages`, {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          "Content-Type": "application/json",
-          Prefer: "return=minimal"
-        },
-        body: JSON.stringify({ name, message })
-      });
-      if (!response.ok) throw new Error("تعذر حفظ الرسالة");
+    if (wishesConfigured) {
+      await sendWishToOwner(name, message);
       formStatus.textContent = "وصلت تهنئتك، شكرًا لمشاركتنا فرحتنا ❤️";
-      messageForm.reset();
-      await loadMessages();
     } else {
-      const current = getLocalMessages();
-      current.unshift(newMessage);
-      localStorage.setItem(localMessagesKey, JSON.stringify(current.slice(0, 100)));
-      renderMessages(current);
-      formStatus.textContent = "اتضافت رسالتك للمعاينة على الجهاز ده ❤️";
-      messageForm.reset();
+      formStatus.textContent = "اتضافت رسالتك على الجهاز ده ❤️";
     }
+    renderMessages(saveLocalMessage(newMessage));
+    messageForm.reset();
   } catch (error) {
     formStatus.textContent = "حصلت مشكلة في إرسال الرسالة، حاول تاني.";
   } finally {
