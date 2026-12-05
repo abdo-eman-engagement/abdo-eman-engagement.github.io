@@ -126,19 +126,32 @@ function escapeHTML(value) {
 }
 function formatMessageDate(value) {
   const date = value ? new Date(value) : new Date();
-  return new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  try {
+    return new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  } catch (error) {
+    // متصفحات قديمة ما بتدعمش dateStyle/timeStyle
+    try {
+      return date.toLocaleString("ar-EG");
+    } catch (error2) {
+      const pad = n => (n < 10 ? "0" + n : "" + n);
+      return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+  }
 }
 function renderMessages(messages) {
   if (!messages.length) {
     messagesList.innerHTML = "";
     return;
   }
-  messagesList.innerHTML = messages.map(item => `
-    <article class="guest-message">
+  messagesList.innerHTML = messages.map(item => {
+    let when = "";
+    try { when = formatMessageDate(item.created_at); } catch (error) { when = ""; }
+    return `<article class="guest-message">
       <strong>♡ ${escapeHTML(item.name)}</strong>
       <p>${escapeHTML(item.message)}</p>
-      <time>${escapeHTML(formatMessageDate(item.created_at))}</time>
-    </article>`).join("");
+      <time>${escapeHTML(when)}</time>
+    </article>`;
+  }).join("");
 }
 function getLocalMessages() {
   try { return JSON.parse(localStorage.getItem(localMessagesKey) || "[]"); }
@@ -183,6 +196,13 @@ messageForm.addEventListener("submit", async event => {
     }
     renderMessages(saveLocalMessage(newMessage));
     messageForm.reset();
+    const justAdded = messagesList.firstElementChild;
+    if (justAdded && justAdded.scrollIntoView) {
+      setTimeout(() => {
+        try { justAdded.scrollIntoView({ behavior: "smooth", block: "center" }); }
+        catch (error) { justAdded.scrollIntoView(); }
+      }, 150);
+    }
   } catch (error) {
     formStatus.textContent = "حصلت مشكلة في إرسال الرسالة، حاول تاني.";
   } finally {
